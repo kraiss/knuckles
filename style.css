@@ -1,8 +1,8 @@
-/* Steam Deck first: 1280×800, touch and gamepad. Every control is a button,
-   so focus (gamepad) and hover (mouse) both reveal formulas. */
+/* Phone first: one column, everything within reach of a thumb. The last
+   section widens the layout for tablets and computers. */
 
 /* Theme: a tactical commlink. Cyan for navigation and active states, amber
-   for the gamepad focus alone, red for damage and alerts. */
+   for the keyboard focus alone, red for damage and alerts. */
 
 @font-face {
   font-family: "Rajdhani";
@@ -111,18 +111,21 @@ h2::before {
 }
 
 .sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
   max-width: 1280px;
   margin: 0 auto;
-  padding: 8px 14px;
+  padding: 10px;
 }
 
 /* Header ------------------------------------------------------------------- */
 
 .header {
   display: flex;
-  align-items: center;
-  gap: 18px;
-  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 /* One line: name, metatype. */
@@ -134,7 +137,7 @@ h2::before {
 }
 
 .identity h1 {
-  font-size: 1.5rem;
+  font-size: 1.3rem;
   line-height: 1;
 }
 
@@ -151,7 +154,6 @@ h2::before {
 .resources {
   display: flex;
   gap: 14px;
-  margin-left: auto;
 }
 
 .resource {
@@ -182,16 +184,18 @@ h2::before {
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  margin: 10px 0;
 }
 
 .tab {
+  flex: 1 0 auto;
+  padding: 0 8px;
   font-family: var(--font-title);
   font-weight: 600;
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
 }
 
 .tab[aria-pressed="true"] {
@@ -200,12 +204,11 @@ h2::before {
   background: color-mix(in srgb, var(--accent) 12%, var(--panel-2));
 }
 
-/* Outside links, pushed to the right end of the tab bar. */
-.tabs .links {
+/* Outside links, under the sheet. */
+.links {
   display: flex;
-  flex-shrink: 0;
+  justify-content: center;
   gap: 6px;
-  margin-left: auto;
 }
 
 .link {
@@ -230,15 +233,15 @@ h2::before {
 
 /* Panels ------------------------------------------------------------------- */
 
-/* The whole Combat view fits on the Steam Deck screen: state on the left,
-   tests and attributes, then the armament under them. */
+/* What a fight needs first: the tests, then the weapons. */
 .combat {
   display: grid;
-  grid-template-columns: 1fr 1.2fr 1fr;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
-    "state tests attrs"
-    "state arms arms";
-  grid-template-rows: auto 1fr;
+    "tests"
+    "arms"
+    "state"
+    "attrs";
   gap: 8px;
 }
 
@@ -262,18 +265,18 @@ h2::before {
   padding: 8px 10px;
 }
 
-.combat button {
-  min-height: 36px;
+.combat .stat {
+  padding: 0 10px;
 }
 
 .combat .stats {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 5px;
 }
 
-.combat .gear td {
-  padding-top: 2px;
-  padding-bottom: 2px;
+/* The initiative is the longest value: it takes the whole line. */
+.combat .tests .stat:first-child {
+  grid-column: 1 / -1;
 }
 
 .stowed-gear {
@@ -291,7 +294,12 @@ h2::before {
 }
 
 .combat .limits {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.gear.armors td {
+  padding-left: 0;
+  padding-right: 0;
 }
 
 .gear.armors td.name {
@@ -457,11 +465,19 @@ h2::before {
   bottom: calc(100% + 6px);
 }
 
-.stat:hover .tip,
 .stat:focus .tip {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+/* Not on a touch screen, where the hover would stay after the tap. */
+@media (hover: hover) {
+  .stat:hover .tip {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
 }
 
 .tip-note {
@@ -557,12 +573,41 @@ h2::before {
   font-variant-numeric: tabular-nums;
 }
 
-.gear td.name {
-  width: 40%;
+/* A weapon takes two lines: its name and pool, then its figures. */
+.weapons thead {
+  display: none;
+}
+
+.weapons tr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+.weapons td {
+  padding: 0;
+  border: none;
+}
+
+.weapons td.name {
+  flex: 1 1 calc(100% - 110px);
+}
+
+.weapons td.figure::before {
+  content: attr(data-label) " ";
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.weapons td.none {
+  display: none;
 }
 
 .gear .stat {
-  min-width: 90px;
+  min-width: 80px;
 }
 
 .gear tr.stowed td {
@@ -579,6 +624,7 @@ h2::before {
 
 .search {
   flex: 1;
+  min-width: 0;
   min-height: 44px;
   padding: 0 14px;
   font: inherit;
@@ -595,7 +641,7 @@ h2::before {
 
 .skill-sections {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   align-items: start;
 }
@@ -609,7 +655,7 @@ h2::before {
 
 .skill {
   display: grid;
-  grid-template-columns: 1fr auto minmax(130px, auto);
+  grid-template-columns: minmax(0, 1fr) auto minmax(120px, auto);
   align-items: center;
   gap: 8px;
   padding: 3px 0;
@@ -622,6 +668,7 @@ h2::before {
 
 .skill-name {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 6px;
 }
@@ -663,6 +710,12 @@ h2::before {
   margin-bottom: 10px;
 }
 
+.chips .toggle {
+  min-height: 40px;
+  padding: 0 11px;
+  font-size: 0.95rem;
+}
+
 /* Hints ------------------------------------------------------------------------ */
 
 .hint {
@@ -672,42 +725,14 @@ h2::before {
 
 /* Inventory ---------------------------------------------------------------------- */
 
-.item {
-  display: grid;
-  grid-template-columns: 100px 1fr auto auto;
-  align-items: center;
-  gap: 10px;
-  padding: 5px 0;
-  border-top: 1px solid var(--line);
-}
-
-.item:first-child {
-  border-top: none;
-}
-
-.item.exhausted .item-name,
-.item.exhausted .item-meta {
-  opacity: 0.45;
-}
-
 .item-meta {
   font-size: 0.8rem;
   color: var(--muted);
 }
 
-/* Inventory: master-detail. The list is one stop per item; the detail
-   follows the focus and stays in view while the list scrolls. */
-.inventory-body {
-  display: grid;
-  grid-template-columns: 1fr 1.1fr;
-  gap: 10px;
-  align-items: start;
-}
-
 .item-list {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .item-entry {
@@ -715,6 +740,7 @@ h2::before {
   flex-direction: column;
   align-items: flex-start;
   min-height: 46px;
+  margin-bottom: 3px;
   padding: 4px 12px;
   text-align: left;
   border-left: 3px solid transparent;
@@ -731,8 +757,7 @@ h2::before {
 }
 
 .item-detail {
-  position: sticky;
-  top: 8px;
+  margin-bottom: 8px;
 }
 
 .item-detail h3 {
@@ -769,7 +794,8 @@ h2::before {
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* As many columns as fit: one on a phone, three on a computer. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: 10px;
   align-items: start;
 }
@@ -899,7 +925,8 @@ h2::before {
 
 .totals {
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 8px 20px;
   margin-bottom: 10px;
 }
 
@@ -911,14 +938,31 @@ h2::before {
   font-size: 1.3rem;
 }
 
+/* Two lines: what and how much, then the kind and the date. */
 .entry {
   display: grid;
-  grid-template-columns: 110px 110px 130px 1fr auto;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label amount"
+    "kind date";
+  align-items: baseline;
+  gap: 0 10px;
+  padding: 6px 0;
   border-top: 1px solid var(--line);
   font-variant-numeric: tabular-nums;
+}
+
+.entry-label {
+  grid-area: label;
+}
+
+.entry-date {
+  grid-area: date;
+  text-align: right;
+}
+
+.entry-kind {
+  grid-area: kind;
 }
 
 .entry:first-child {
@@ -932,6 +976,7 @@ h2::before {
 }
 
 .entry-amount {
+  grid-area: amount;
   font-family: var(--font-value);
   font-weight: 600;
   text-align: right;
@@ -945,29 +990,6 @@ h2::before {
   color: var(--danger);
 }
 
-/* Gamepad ---------------------------------------------------------------------- */
-
-/* Where the gamepad is must read at arm's length: amber outline and tint,
-   on top of the active state (an active tab keeps its cyan text). */
-.gamepad :focus {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-  box-shadow: 0 0 12px color-mix(in srgb, var(--focus) 45%, transparent);
-}
-
-.gamepad button:focus,
-.gamepad .link:focus {
-  background: color-mix(in srgb, var(--focus) 18%, var(--panel-2));
-}
-
-.gamepad body {
-  cursor: none;
-}
-
-html {
-  scroll-padding: 80px 0;
-}
-
 /* Specializations ----------------------------------------------------------------- */
 
 .specialization {
@@ -977,4 +999,123 @@ html {
 
 .specialization .stat {
   flex: 1;
+}
+
+/* Wider screens ------------------------------------------------------------------- */
+
+@media (min-width: 700px) {
+  .combat {
+    grid-template-columns: 1.2fr 1fr;
+    grid-template-areas:
+      "tests attrs"
+      "arms arms"
+      "state state";
+  }
+
+  .combat .tests .stat:first-child {
+    grid-column: auto;
+  }
+
+  .gear.armors td {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .skill-sections {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  /* The weapons are a plain table again. */
+  .weapons thead {
+    display: table-header-group;
+  }
+
+  .weapons tr {
+    display: table-row;
+    border-top: none;
+  }
+
+  .weapons td,
+  .weapons td.none {
+    display: table-cell;
+    padding: 2px 6px;
+    border-top: 1px solid var(--line);
+  }
+
+  .weapons td.name {
+    width: 40%;
+  }
+
+  .weapons td.figure::before {
+    content: none;
+  }
+
+  /* The detail leaves the list for the right column, and stays in view. */
+  .item-list {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    column-gap: 10px;
+    align-items: start;
+  }
+
+  .item-entry {
+    grid-column: 1;
+  }
+
+  .item-detail {
+    grid-column: 2;
+    grid-row: 1 / span 200;
+    position: sticky;
+    top: 8px;
+  }
+
+  .entry {
+    grid-template-columns: 110px 110px 130px minmax(0, 1fr);
+    grid-template-areas: "date kind amount label";
+  }
+
+  .entry-date {
+    text-align: left;
+  }
+}
+
+@media (min-width: 1050px) {
+  .sheet {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 8px 14px;
+  }
+
+  .header,
+  .content {
+    grid-column: 1 / -1;
+  }
+
+  .identity h1 {
+    font-size: 1.5rem;
+  }
+
+  .tab {
+    flex: none;
+    padding: 0 14px;
+    font-size: 1.05rem;
+    letter-spacing: 0.06em;
+  }
+
+  /* At the right end of the tab bar. */
+  .links {
+    grid-row: 2;
+    grid-column: 2;
+  }
+
+  .combat {
+    grid-template-columns: 1fr 1.2fr 1fr;
+    grid-template-areas:
+      "state tests attrs"
+      "state arms arms";
+    grid-template-rows: auto 1fr;
+  }
+
+  .combat .stat {
+    min-height: 36px;
+    padding: 0 14px;
+  }
 }
