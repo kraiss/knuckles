@@ -1,0 +1,980 @@
+/* Steam Deck first: 1280×800, touch and gamepad. Every control is a button,
+   so focus (gamepad) and hover (mouse) both reveal formulas. */
+
+/* Theme: a tactical commlink. Cyan for navigation and active states, amber
+   for the gamepad focus alone, red for damage and alerts. */
+
+@font-face {
+  font-family: "Rajdhani";
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/rajdhani-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Rajdhani";
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/rajdhani-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2");
+}
+
+:root {
+  --bg: #080d12;
+  --panel: #111c24;
+  --panel-2: #172530;
+  --line: #2b3d49;
+  --text: #dfeaf2;
+  --muted: #8597a6;
+  --accent: #28e0ce;
+  --danger: #ff496c;
+  /* Stun damage: orange, far enough from the focus. */
+  --stun: #ff8a3d;
+  --special: #ae8aff;
+  --info: #5aa9ff;
+  /* Amber is kept for the focus alone: never used for a state. */
+  --focus: #f5c451;
+  --radius: 3px;
+  /* Titles and labels of the interface, values. Rules text stays in the
+     system font, for reading. */
+  --font-title: "Rajdhani", system-ui, sans-serif;
+  --font-value: "IBM Plex Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.35 system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  min-height: 44px;
+  padding: 0 14px;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+h1,
+h2 {
+  margin: 0;
+}
+
+h1 {
+  font-family: var(--font-title);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+h2 {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--text);
+  margin: 2px 0 8px;
+}
+
+h2::before {
+  content: "// ";
+  color: var(--accent);
+}
+
+.sheet {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 8px 14px;
+}
+
+/* Header ------------------------------------------------------------------- */
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+/* One line: name, metatype. */
+.identity {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.identity h1 {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.metatype {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.toggle[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 25%, var(--panel-2));
+  border-color: var(--accent);
+}
+
+.resources {
+  display: flex;
+  gap: 14px;
+  margin-left: auto;
+}
+
+.resource {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.resource-label {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.resource-value {
+  font-family: var(--font-value);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.resource-label {
+  font-family: var(--font-title);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Tabs --------------------------------------------------------------------- */
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.tab {
+  font-family: var(--font-title);
+  font-weight: 600;
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.tab[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel-2));
+}
+
+/* Outside links, pushed to the right end of the tab bar. */
+.tabs .links {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.link {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--text);
+}
+
+.link:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Panels ------------------------------------------------------------------- */
+
+/* The whole Combat view fits on the Steam Deck screen: state on the left,
+   tests and attributes, then the armament under them. */
+.combat {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  grid-template-areas:
+    "state tests attrs"
+    "state arms arms";
+  grid-template-rows: auto 1fr;
+  gap: 8px;
+}
+
+.combat .monitors {
+  grid-area: state;
+}
+
+.combat .tests {
+  grid-area: tests;
+}
+
+.combat .attrs {
+  grid-area: attrs;
+}
+
+.combat .armament {
+  grid-area: arms;
+}
+
+.combat .panel {
+  padding: 8px 10px;
+}
+
+.combat button {
+  min-height: 36px;
+}
+
+.combat .stats {
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.combat .gear td {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+.stowed-gear {
+  margin-top: 6px;
+}
+
+.stowed-gear summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-family: var(--font-title);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 4px 2px;
+}
+
+.combat .limits {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.gear.armors td.name {
+  width: 100%;
+}
+
+.gear.armors .armor-value {
+  font-family: var(--font-value);
+  font-weight: 600;
+  text-align: right;
+}
+
+.panel {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+
+/* A cut top-left corner and a cyan mark on the top edge. Drawn with
+   pseudo-elements: a clip-path would also cut the tooltips. */
+.panel::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 16px;
+  height: 16px;
+  background: linear-gradient(
+    135deg,
+    var(--bg) 0 50%,
+    var(--line) 50% calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
+  pointer-events: none;
+}
+
+.panel::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: 18px;
+  width: 48px;
+  height: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.attributes {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* Attribute colours: the dark categorical steps of the reference palette,
+   a neutral grey for Edge. A dot always sits next to what names it. */
+
+.attr-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.attr-body {
+  background: #e66767;
+}
+
+.attr-agility {
+  background: #008300;
+}
+
+.attr-reaction {
+  background: #c98500;
+}
+
+.attr-strength {
+  background: #d95926;
+}
+
+.attr-willpower {
+  background: #d55181;
+}
+
+.attr-logic {
+  background: #3987e5;
+}
+
+.attr-intuition {
+  background: #9085e9;
+}
+
+.attr-charisma {
+  background: #199e70;
+}
+
+.attr-edge {
+  background: #b9c0c9;
+}
+
+.attr-magic {
+  background: #22b8cf;
+}
+
+/* Values with formulas ------------------------------------------------------ */
+
+.stat {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+}
+
+.stat-label {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.stat-value {
+  white-space: nowrap;
+  font-family: var(--font-value);
+  font-weight: 600;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tip {
+  display: none;
+  position: absolute;
+  z-index: 10;
+  left: 0;
+  top: calc(100% + 6px);
+  min-width: 260px;
+  max-width: min(420px, calc(100vw - 16px));
+  /* tooltip_ffi.mjs shifts it sideways to keep it on screen. */
+  transform: translateX(var(--tip-shift, 0px));
+  padding: 8px 10px;
+  background: #0b0e11;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px #000a;
+  font-size: 0.9rem;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+}
+
+/* Near the bottom of the screen, tooltip_ffi.mjs opens it above. */
+.tip[data-above] {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+.stat:hover .tip,
+.stat:focus .tip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tip-note {
+  color: var(--stun);
+}
+
+/* Condition monitors -------------------------------------------------------- */
+
+.track {
+  margin-bottom: 10px;
+}
+
+.track-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.track-head .stat {
+  flex: 1;
+}
+
+.boxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.box {
+  width: 26px;
+  height: 30px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.box.wound-step {
+  margin-right: 6px;
+}
+
+.box.filled {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+/* Past the physical monitor: dashed, darker once filled. */
+.overflow-row {
+  align-items: center;
+  margin-top: 6px;
+}
+
+.box.overflow {
+  border-style: dashed;
+}
+
+.box.overflow.filled {
+  background: #6b1010;
+  border-color: var(--danger);
+}
+
+.track:nth-of-type(2) .box.filled {
+  background: var(--stun);
+  border-color: var(--stun);
+}
+
+.wounds {
+  margin: 4px 0 8px;
+}
+
+.limits {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* Gear tables ---------------------------------------------------------------- */
+
+.gear {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.gear th {
+  text-align: left;
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 500;
+  padding: 0 6px 4px;
+}
+
+.gear td {
+  padding: 3px 6px;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.gear td.name {
+  width: 40%;
+}
+
+.gear .stat {
+  min-width: 90px;
+}
+
+.gear tr.stowed td {
+  color: var(--muted);
+}
+
+/* Skills ----------------------------------------------------------------------- */
+
+.toolbar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.search {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.search:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.skill-sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.skill-group h3 {
+  margin: 8px 0 4px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.skill {
+  display: grid;
+  grid-template-columns: 1fr auto minmax(130px, auto);
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  border-top: 1px solid var(--line);
+}
+
+.skill.unrated .skill-name {
+  color: var(--muted);
+}
+
+.skill-name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.skill-attr {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.rating-value {
+  min-width: 1.6em;
+  text-align: center;
+  font-family: var(--font-value);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pools {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pools .tip {
+  left: auto;
+  right: 0;
+}
+
+.empty {
+  color: var(--muted);
+}
+
+/* Filters ------------------------------------------------------------------------ */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+/* Hints ------------------------------------------------------------------------ */
+
+.hint {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* Inventory ---------------------------------------------------------------------- */
+
+.item {
+  display: grid;
+  grid-template-columns: 100px 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+}
+
+.item:first-child {
+  border-top: none;
+}
+
+.item.exhausted .item-name,
+.item.exhausted .item-meta {
+  opacity: 0.45;
+}
+
+.item-meta {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* Inventory: master-detail. The list is one stop per item; the detail
+   follows the focus and stays in view while the list scrolls. */
+.inventory-body {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 10px;
+  align-items: start;
+}
+
+.item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.item-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 46px;
+  padding: 4px 12px;
+  text-align: left;
+  border-left: 3px solid transparent;
+}
+
+.item-entry.selected {
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel-2));
+}
+
+.item-entry.exhausted .item-name,
+.item-entry.exhausted .item-meta {
+  opacity: 0.45;
+}
+
+.item-detail {
+  position: sticky;
+  top: 8px;
+}
+
+.item-detail h3 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 1.4rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.item-detail .item-meta {
+  margin: 0 0 10px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 0 0 12px;
+}
+
+.facts dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.facts dd {
+  margin: 0;
+  font-family: var(--font-value);
+  font-weight: 600;
+}
+
+/* Quality cards ------------------------------------------------------------------ */
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--muted);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+
+.card.kind-racial {
+  border-left-color: var(--special);
+}
+
+.card.kind-positive {
+  border-left-color: var(--accent);
+}
+
+.card.kind-negative {
+  border-left-color: var(--danger);
+}
+
+.card.kind-adept_power {
+  border-left-color: #22b8cf;
+}
+
+.card.kind-augmentation {
+  border-left-color: var(--info);
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.card-head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.badge {
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Day and sun qualities: whether they apply right now. */
+.state {
+  margin-left: auto;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  font-family: var(--font-title);
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.state.on {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.card.active {
+  border-left-color: var(--accent);
+}
+
+.card.penalty {
+  border-left-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--panel));
+}
+
+.card.penalty .state.on {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.state.off {
+  color: var(--muted);
+}
+
+.card.inactive {
+  border-left-color: var(--line);
+}
+
+.card.inactive .effects li,
+.card.inactive .card-text {
+  color: var(--muted);
+}
+
+.effects {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.effects li {
+  font-size: 0.8rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 18%, var(--panel-2));
+}
+
+.card-text {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #c3cad2;
+}
+
+.source {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+/* Journal ------------------------------------------------------------------------ */
+
+.totals {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 10px;
+}
+
+.totals .resource {
+  align-items: flex-start;
+}
+
+.totals .resource-value {
+  font-size: 1.3rem;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: 110px 110px 130px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.entry:first-child {
+  border-top: none;
+}
+
+.entry-date,
+.entry-kind {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.entry-amount {
+  font-family: var(--font-value);
+  font-weight: 600;
+  text-align: right;
+}
+
+.entry.gain .entry-amount {
+  color: var(--accent);
+}
+
+.entry.loss .entry-amount {
+  color: var(--danger);
+}
+
+/* Gamepad ---------------------------------------------------------------------- */
+
+/* Where the gamepad is must read at arm's length: amber outline and tint,
+   on top of the active state (an active tab keeps its cyan text). */
+.gamepad :focus {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--focus) 45%, transparent);
+}
+
+.gamepad button:focus,
+.gamepad .link:focus {
+  background: color-mix(in srgb, var(--focus) 18%, var(--panel-2));
+}
+
+.gamepad body {
+  cursor: none;
+}
+
+html {
+  scroll-padding: 80px 0;
+}
+
+/* Specializations ----------------------------------------------------------------- */
+
+.specialization {
+  display: flex;
+  gap: 4px;
+}
+
+.specialization .stat {
+  flex: 1;
+}
